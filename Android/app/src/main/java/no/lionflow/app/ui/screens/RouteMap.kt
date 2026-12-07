@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,15 +31,17 @@ import no.lionflow.app.ui.theme.LocalLf
 fun RouteMap(points: List<Triple<Double, Double, Long>>, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val dark = LocalLf.current.isDark
-    val mapView = remember {
+    val mapView = remember(points, dark) {
         MapLibre.getInstance(ctx)
         MapView(ctx).apply { onCreate(null); onStart(); onResume() }
     }
-    DisposableEffect(Unit) { onDispose { mapView.onPause(); mapView.onStop(); mapView.onDestroy() } }
+    DisposableEffect(mapView) { onDispose { mapView.onPause(); mapView.onStop(); mapView.onDestroy() } }
 
     val line = remember(points) {
-        val coords = points.joinToString(",") { "[${it.second},${it.first}]" }
-        """{"type":"Feature","geometry":{"type":"LineString","coordinates":[$coords]},"properties":{}}"""
+        if (points.size < 2) """{"type":"FeatureCollection","features":[]}""" else {
+            val coords = points.joinToString(",") { "[${it.second},${it.first}]" }
+            """{"type":"Feature","geometry":{"type":"LineString","coordinates":[$coords]},"properties":{}}"""
+        }
     }
     val ends = remember(points) {
         if (points.isEmpty()) """{"type":"FeatureCollection","features":[]}""" else {
@@ -50,30 +53,32 @@ fun RouteMap(points: List<Triple<Double, Double, Long>>, modifier: Modifier = Mo
     }
 
     Box(modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(18.dp))) {
-        AndroidView(factory = {
-            mapView.getMapAsync { m ->
-                m.uiSettings.isAttributionEnabled = false
-                m.uiSettings.isLogoEnabled = false
-                m.uiSettings.isCompassEnabled = false
-                val url = if (dark) "https://tiles.openfreemap.org/styles/dark" else "https://tiles.openfreemap.org/styles/positron"
-                m.setStyle(Style.Builder().fromUri(url)) { st ->
-                    no.lionflow.app.ui.map.MapLook.apply(st, dark)
-                    st.addSource(GeoJsonSource("route-src", line))
-                    st.addLayer(LineLayer("route", "route-src").withProperties(
-                        PropertyFactory.lineColor("#2F7CF6"), PropertyFactory.lineWidth(5f),
-                        PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)))
-                    st.addSource(GeoJsonSource("route-ends", ends))
-                    st.addLayer(CircleLayer("route-ends-l", "route-ends").withProperties(
-                        PropertyFactory.circleRadius(6f), PropertyFactory.circleColor("#FFFFFF"),
-                        PropertyFactory.circleStrokeColor("#2F7CF6"), PropertyFactory.circleStrokeWidth(3f)))
-                    if (points.size >= 2) {
-                        val b = LatLngBounds.Builder()
-                        points.forEach { b.include(LatLng(it.first, it.second)) }
-                        try { m.moveCamera(CameraUpdateFactory.newLatLngBounds(b.build(), 60)) } catch (_: Exception) {}
-                    } else points.firstOrNull()?.let { m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(it.first, it.second), 14.0)) }
+        key(points, dark) {
+            AndroidView(factory = {
+                mapView.getMapAsync { m ->
+                    m.uiSettings.isAttributionEnabled = false
+                    m.uiSettings.isLogoEnabled = false
+                    m.uiSettings.isCompassEnabled = false
+                    val url = if (dark) "https://tiles.openfreemap.org/styles/dark" else "https://tiles.openfreemap.org/styles/positron"
+                    m.setStyle(Style.Builder().fromUri(url)) { st ->
+                        no.lionflow.app.ui.map.MapLook.apply(st, dark)
+                        st.addSource(GeoJsonSource("route-src", line))
+                        st.addLayer(LineLayer("route", "route-src").withProperties(
+                            PropertyFactory.lineColor("#2F7CF6"), PropertyFactory.lineWidth(5f),
+                            PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)))
+                        st.addSource(GeoJsonSource("route-ends", ends))
+                        st.addLayer(CircleLayer("route-ends-l", "route-ends").withProperties(
+                            PropertyFactory.circleRadius(6f), PropertyFactory.circleColor("#FFFFFF"),
+                            PropertyFactory.circleStrokeColor("#2F7CF6"), PropertyFactory.circleStrokeWidth(3f)))
+                        if (points.size >= 2) {
+                            val b = LatLngBounds.Builder()
+                            points.forEach { b.include(LatLng(it.first, it.second)) }
+                            try { m.moveCamera(CameraUpdateFactory.newLatLngBounds(b.build(), 60)) } catch (_: Exception) {}
+                        } else points.firstOrNull()?.let { m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(it.first, it.second), 14.0)) }
+                    }
                 }
-            }
-            mapView
-        })
+                mapView
+            })
+        }
     }
 }
