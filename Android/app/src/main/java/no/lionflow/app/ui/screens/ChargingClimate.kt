@@ -294,7 +294,7 @@ private fun TimeToTarget(ui: UiState, s: AppSettings) {
     // AC charging is steady, so the time to the target is the car's time to 100 % scaled by how much of the climb is left.
     val minutes = rem * (target - soc) / (100 - soc).coerceAtLeast(1.0)
     val now = System.currentTimeMillis()
-    val base = st.updatedAtMillis?.takeIf { it in (now - 30 * 60_000L)..now } ?: now
+    val base = st.updatedAtMillis?.takeIf { it >= now - 30 * 60_000L && it <= now } ?: now
     val at = maxOf(base + (minutes * 60_000).toLong(), now + 60_000L)
     val cal = java.util.Calendar.getInstance().apply { timeInMillis = at }
     val h = cal.get(java.util.Calendar.HOUR_OF_DAY); val m = cal.get(java.util.Calendar.MINUTE)
