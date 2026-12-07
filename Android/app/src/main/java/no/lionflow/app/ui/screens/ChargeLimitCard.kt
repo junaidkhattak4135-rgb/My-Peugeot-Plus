@@ -221,7 +221,8 @@ private fun WindowEstimate(s: AppSettings, st: no.lionflow.app.model.VehicleStat
     val inside = no.lionflow.app.work.ChargeWindow.inside(now, from, to)
     val minutes = (if (inside) (to - now + 1440) % 1440 else (to - from + 1440) % 1440).let { if (it == 0) 1440 else it }
     val cap = if (s.chargeLimitOn) s.chargeLimitPct.toDouble() else 100.0
-    val usableKwh = no.lionflow.app.model.ChargePower.usableKwh(st) if (!usableKwh.isFinite() || usableKwh <= 0.0) return
+    val usableKwh = no.lionflow.app.model.ChargePower.usableKwh(st)
+if (!usableKwh.isFinite() || usableKwh <= 0.0) return
     val perMin = kw * 0.9 / usableKwh * 100 / 60.0   // ~10 % lost on the way into the battery
     val end = (pct + perMin * minutes).coerceAtMost(cap)
     fun hm(m: Int) = no.lionflow.app.ui.l10n.TimeFmt.hm((m / 60) % 24, m % 60)
