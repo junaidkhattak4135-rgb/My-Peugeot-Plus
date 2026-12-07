@@ -59,14 +59,14 @@ import no.lionflow.app.ui.theme.Type
 fun RouteTrackingSettings(vm: AppViewModel, s: AppSettings) {
     val c = LocalLf.current
     val ctx = LocalContext.current
-    var tick by remember { mutableIntStateOf(0) } // re-read permissions after each request
+    var tick by remember { mutableIntStateOf(0) }
     var pick by remember { mutableStateOf(false) }
     fun set(block: (AppSettings) -> AppSettings) = vm.settings.update(block)
 
     val bgLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         tick++
-        if (RouteService.hasLocation(ctx) && !RouteService.hasBackgroundLocation(ctx) && Build.VERSION.SDK_INT >= 29)
+        if (RouteService.hasLocation(ctx) && !RouteService.hasBackgroundLocation(ctx) && Build.VERSION.SDK_INT == 29)
             bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         if (RouteService.hasBluetooth(ctx) && s.routeBtAddr.isEmpty()) pick = true
     }
@@ -80,14 +80,13 @@ fun RouteTrackingSettings(vm: AppViewModel, s: AppSettings) {
         launcher.launch(perms.toTypedArray())
     }
 
-    tick.let { } // read so permission state recomposes
+    tick.let { }
     val loc = RouteService.hasLocation(ctx)
     val bg = RouteService.hasBackgroundLocation(ctx)
     val bt = RouteService.hasBluetooth(ctx)
 
     SectionTitle("Route tracking")
     GroupCard {
-        // Scrolled into view and flashed when another screen sends you here ("Open Route tracking in Settings").
         val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
         val flash = remember { androidx.compose.animation.core.Animatable(0f) }
         var rowSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
@@ -95,14 +94,12 @@ fun RouteTrackingSettings(vm: AppViewModel, s: AppSettings) {
         val target = vm.focusSetting
         LaunchedEffect(target) {
             if (target != "routeTracking") return@LaunchedEffect
-            kotlinx.coroutines.delay(350)   // let the screen finish drawing first
+            kotlinx.coroutines.delay(350)
             val pad = with(density) { 140.dp.toPx() }
             bring.bringIntoView(androidx.compose.ui.geometry.Rect(0f, -pad, rowSize.width.toFloat(), rowSize.height + pad))
-            // Highlight for 2 seconds: quick fade in, then a slow fade out.
             flash.snapTo(0f)
             flash.animateTo(1f, androidx.compose.animation.core.tween(250))
             flash.animateTo(0f, androidx.compose.animation.core.tween(1750))
-            // Cleared last: clearing it changes the key above, which would cancel this effect half way.
             vm.focusSetting = null
         }
         Box(Modifier.fillMaxWidth().bringIntoViewRequester(bring).onSizeChanged { rowSize = it }
@@ -210,7 +207,6 @@ internal fun BluetoothDeviceDialog(
                         modifier = Modifier.fillMaxWidth()
                             .drawWithContent {
                                 drawContent()
-                                // Scroll bar on the right, so it is clear the list goes on.
                                 val info = state.layoutInfo
                                 val total = info.totalItemsCount
                                 val visible = info.visibleItemsInfo.size
@@ -237,7 +233,6 @@ internal fun BluetoothDeviceDialog(
                         }
                         if (shown.isEmpty()) item(key = "none") { Text("No device matches.", style = Type.small, color = c.muted, modifier = Modifier.padding(8.dp)) }
                     }
-                    // Fades at the edges where there is more to scroll.
                     if (canUp) Box(Modifier.fillMaxWidth().height(22.dp).align(Alignment.TopCenter)
                         .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c.card, c.card.copy(alpha = 0f)))))
                     if (canDown) Box(Modifier.fillMaxWidth().height(34.dp).align(Alignment.BottomCenter)
