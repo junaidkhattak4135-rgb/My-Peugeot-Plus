@@ -285,7 +285,7 @@ private fun TimeToTarget(ui: UiState, s: AppSettings) {
     val st = ui.status ?: return
     if (!st.isCharging) return
     val soc = st.batteryPct ?: return
-    val rem = st.remainingMinutes ?: return
+    val rem = st.remainingMinutes?.takeIf { it > 0 } ?: return
     val target = if (s.chargeLimitOn) s.chargeLimitPct else 80
     if (soc >= target) {
         LfCard { Text("Already past $target %", style = Type.body, color = c.text2) }
@@ -294,7 +294,7 @@ private fun TimeToTarget(ui: UiState, s: AppSettings) {
     // AC charging is steady, so the time to the target is the car's time to 100 % scaled by how much of the climb is left.
     val minutes = rem * (target - soc) / (100 - soc).coerceAtLeast(1.0)
     val now = System.currentTimeMillis()
-    val base = st.updatedAtMillis?.takeIf { now - it < 30 * 60_000L } ?: now
+    val base = st.updatedAtMillis?.takeIf { it in (now - 30 * 60_000L)..now } ?: now
     val at = maxOf(base + (minutes * 60_000).toLong(), now + 60_000L)
     val cal = java.util.Calendar.getInstance().apply { timeInMillis = at }
     val h = cal.get(java.util.Calendar.HOUR_OF_DAY); val m = cal.get(java.util.Calendar.MINUTE)
