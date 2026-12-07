@@ -97,7 +97,7 @@ fun ReportsScreen(vm: AppViewModel, ui: UiState, s: AppSettings, wide: Boolean) 
     val temps = vm.reportTemps
     val tempsState = vm.reportTempsState
     val lang = L10n.locale
-    val report = remember(ui.trips, sessions, places, temps, tempsState, s.distanceUnit, s.tempUnit, s.carName, s.keepTrips, lang, st?.energyType) {
+    val report = remember(ui.trips, sessions, places, temps, tempsState, s.distanceUnit, s.tempUnit, s.carName, s.keepTrips, s.batteryKwh, lang, st) {
         val fuel = st?.energyType == "Fuel" || st?.isMildHybrid == true ||
             (Caps.fuel(st) && ui.trips.none { (it.kwh ?: 0.0) > 0 } && ui.trips.any { (it.liters ?: 0.0) > 0 })
         val charges = sessions.map { x ->
