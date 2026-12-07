@@ -421,7 +421,7 @@ private fun TripsTile(modifier: Modifier, vm: AppViewModel, ui: UiState, s: AppS
     val dayMs = 86_400_000L
     val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }
     val days = (6 downTo 0).map { cal.timeInMillis - it * dayMs }
-    val week = ui.trips.filter { (it.startMillis ?: 0L) >= days.first() }
+    val week = ui.trips.filter { (it.startMillis ?: 0L) >= days.first() && (it.startMillis ?: 0L) < days.last() + dayMs }
     val perDay = days.map { d -> week.filter { (it.startMillis ?: 0L) in d until d + dayMs }.sumOf { it.distanceKm } }
     val km = perDay.sum()
     val kwh = week.mapNotNull { it.kwh }.sum()
