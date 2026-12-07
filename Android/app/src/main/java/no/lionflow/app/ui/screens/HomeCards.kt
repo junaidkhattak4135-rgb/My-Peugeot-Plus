@@ -173,7 +173,8 @@ internal fun FuelMonthCard(vm: AppViewModel, ui: UiState, s: AppSettings) {
     if (!Caps.fuel(ui.status)) return
     val c = LocalLf.current
     val from = Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
-    val month = ui.trips.filter { (it.startMillis ?: 0L) >= from }
+    val nextMonth = Calendar.getInstance().apply { timeInMillis = from; add(Calendar.MONTH, 1) }.timeInMillis
+    val month = ui.trips.filter { (it.startMillis ?: 0L) >= from && (it.startMillis ?: 0L) < nextMonth }
     val km = month.sumOf { it.distanceKm }
     val liters = FuelStats.liters(month)
     val fuelKm = month.filter { it.liters != null }.sumOf { it.distanceKm }
